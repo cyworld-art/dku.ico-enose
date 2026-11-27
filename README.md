@@ -1,3 +1,11 @@
+# 센서공학 강의·실습 사이트 (교수용) — E-Nose · rPPG
+
+## rPPG 생체신호 센서 (v0.2 추가)
+왼쪽 메뉴 R1–R8: 센서공학 관점 강의 5개(PPG 광학 원리, 카메라 이미지센서, 신호처리 체인, HRV·스트레스, 기준센서 검증),
+브라우저 rPPG 시뮬레이터(앱과 같은 POS 알고리즘), 실습 가이드 Lab 0–6, 다운로드(APK·MATLAB·예제 데이터).
+- 안드로이드 앱·MATLAB 소스: https://github.com/cyworld-art/dku.ico/tree/rppg
+- `public/downloads/`: rppg_matlab.zip, rppg_sample_session.zip(교육용 합성 데이터)
+
 # E-Nose Digital Twin (교육용 MVP)
 
 React + Vite 기반 화학센서 후각센서 가상 실험 웹앱입니다.
