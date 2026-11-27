@@ -32,6 +32,9 @@ const Goals = ({ items }) => (
 const Ask = ({ items }) => (
   <section className="panel"><h2>토의 질문</h2><ol className="rp-list">{items.map(x => <li key={x}>{x}</li>)}</ol></section>
 );
+const Fig = ({ src, alt, caption }) => (
+  <figure className="rp-fig"><img src={src} alt={alt} loading="lazy" /><figcaption>{caption}</figcaption></figure>
+);
 const Code = ({ children }) => <pre className="rp-code">{children}</pre>;
 const Flow = ({ steps }) => (
   <div className="rp-flow">{steps.map((s, i) => <React.Fragment key={s}><span>{s}</span>{i < steps.length - 1 ? <i>→</i> : null}</React.Fragment>)}</div>
@@ -78,11 +81,17 @@ function Lecture1() {
       '피부 반사를 이색성 반사 모델로 분해하고, 이것이 POS 알고리즘 설계로 이어지는 이유를 이해한다.',
     ]} />
     <section className="panel">
+      <h2>🎬 애니메이션: PPG의 광학 원리 (약 1분)</h2>
+      <video className="rp-video" controls preload="metadata" poster="/media/ppg_optics_poster.jpg" src="/media/ppg_optics.mp4" />
+      <p className="muted">① 심장 박동 → 혈관 맥동 · ② 광원 → 조직 산란·흡수 → 검출기, Beer–Lambert와 AC/DC · ③ 파장별 침투 깊이 · ④ 카메라 rPPG와 RGB 채널별 맥동 진폭 · ⑤ 정리. 수업 도입부에 재생하고, 각 장면에서 멈춰 아래 본문으로 연결하세요. 애니메이션의 색 변화·진폭은 이해를 돕기 위해 과장했습니다.</p>
+    </section>
+    <section className="panel">
       <h2>1. 센서로서의 PPG: 무엇을 측정하는가</h2>
       <p>심장이 수축할 때마다 동맥혈 부피가 맥동하고, 피부 아래 혈액이 빛을 흡수하는 양도 함께 변합니다. PPG 센서는 이 <b>광 흡수의 시간 변화</b>를 측정하는 <b>광학식 체적 센서</b>입니다. 측정량(measurand)은 심박 자체가 아니라 <b>조직 내 혈액량 변화에 따른 광 강도 변화</b>이고, 심박은 그 신호의 주기에서 추정합니다.</p>
       <Flow steps={['심장 박출', '동맥 혈액량 맥동', '광 흡수 변화', '반사광 세기 변화', '검출기 전기신호', '심박·HRV 추정']} />
       <Eq>I(t) = I₀ · exp(−ε(λ) · c · d(t))   →   ΔI/I ≈ −ε(λ) · c · Δd(t)</Eq>
       <p className="muted">I₀: 입사광, ε(λ): 파장별 몰흡광계수(헤모글로빈), c: 농도, d(t): 광경로 길이(혈액량에 비례해 맥동). 맥동하는 작은 성분이 AC, 정지 조직·정맥혈에 의한 큰 성분이 DC이며, PPG 진폭은 흔히 AC/DC 비율(관류지수)로 표현합니다.</p>
+      <Fig src="/media/l1_skin_lightpath_3d.png" alt="피부 단면 3D 그림과 녹색·적색 광경로" caption="그림 1-1. 반사형 PPG의 바나나 모양 광경로. 녹색광은 얕은 모세혈관층, 적색광은 깊은 소동맥층을 지나며, 혈관 단면이 박동마다 커졌다 작아집니다. (교육용 개념도, 축척 아님)" />
     </section>
     <section className="panel">
       <h2>2. 파장 선택: 왜 녹색인가</h2>
@@ -126,6 +135,7 @@ function Lecture2() {
     <section className="panel">
       <h2>1. 이미지센서 계측 체인</h2>
       <Flow steps={['광자', '포토다이오드(양자효율 QE)', '전하 축적(노출시간)', '아날로그 게인', 'ADC 8–10 bit', 'ISP(디모자이크·AWB·감마)', 'YUV 420 출력']} />
+      <Fig src="/media/l2_cmos_pixel_3d.png" alt="CMOS 이미지센서 화소 3D 구조" caption="그림 2-1. 화소 구조: 마이크로렌즈 → 베이어 컬러필터 → 배선층 → 포토다이오드. 2×2 단위에 G가 2개라 녹색 표본이 가장 많습니다. (개념도)" />
       <p>각 화소에는 베이어 필터(R/G/B 중 하나)가 있어 <b>분광 감도가 다른 3종의 광검출기</b>가 격자로 배열된 셈입니다. 앱은 ISP 이후의 YUV 420 영상을 받으므로 감마·노이즈 제거 같은 비선형 처리가 이미 들어가 있다는 점을 기억해야 합니다(센서 원시값이 아님).</p>
     </section>
     <section className="panel">
@@ -183,12 +193,14 @@ function Lecture3() {
     <section className="panel">
       <h2>2. POS 알고리즘 (Wang 등, IEEE TBME 2017)</h2>
       <Eq>① 시간 정규화 (창 길이 1.6 s):  Cₙ(t) = C(t) / μ(C)       → I(t)·피부색 성분이 (1,1,1)로 정규화<br />② 피부색에 직교하는 평면으로 투영:  S = P · Cₙ,   P = [ 0  1  −1 ;  −2  1  1 ]<br />③ 알파 튜닝:  h = S₁ + (σ(S₁)/σ(S₂)) · S₂        → 정반사 성분 상쇄<br />④ 평균 제거 후 중첩 가산(overlap-add)으로 전체 맥파 H(t) 구성</Eq>
+      <Fig src="/media/l3_pos_plane_3d.png" alt="RGB 정규화 공간에서 POS 투영 평면 3D 그림" caption="그림 3-1. 시간 정규화된 RGB 공간. 밝기 변화는 피부색 방향(1,1,1)이라 청록 평면에 투영하면 사라지고, 평면 안의 두 축 S₁·S₂에 맥파와 정반사가 다른 비율로 남습니다." />
       <p>P의 두 행은 모두 (1,1,1)과 직교합니다(0+1−1 = 0, −2+1+1 = 0). 그래서 정규화 후 모든 채널에 공통인 밝기 변화가 투영에서 사라집니다. 남은 두 신호 S₁, S₂에는 맥파와 정반사가 서로 다른 비율로 섞여 있어, 표준편차 비로 가중해 더하면 정반사가 상쇄됩니다.</p>
       <Note>가상 실험 탭에서 "움직임"을 1 % 이상으로 올리면 녹색 단일 채널은 움직임 주파수에 고정되고 POS는 실제 심박을 유지하는 것을 볼 수 있습니다. 반대로 움직임 0, 잡음만 있을 때는 녹색 단일 채널의 SNR이 더 높게 나옵니다. POS는 세 채널의 잡음을 합치기 때문입니다. "알고리즘에는 공짜 점심이 없다"를 보여 주기 좋은 대비입니다.</Note>
     </section>
     <section className="panel">
       <h2>3. 필터와 스펙트럼 추정</h2>
       <Eq>2차 버터워스 바이쿼드 (RBJ):  ω₀ = 2πf_c/f_s,   α = sin ω₀ / (2Q),   Q = 1/√2<br />영위상 필터링: 정방향 → 역방향 2회 적용 (위상 지연 0, 진폭 응답은 제곱)<br />주파수 분해능:  Δf = 1/T   (T = 10 s → 0.1 Hz = 6 BPM)  → 0.01 Hz 격자 DFT + 포물선 보간으로 보완<br />SNR (de Haan 2013):  10·log₁₀ [ Σ(|f−f₀| ≤ 0.1 Hz, |f−2f₀| ≤ 0.2 Hz) P(f) / Σ 나머지 P(f) ]</Eq>
+      <Fig src="/media/l3_spectrogram_3d.png" alt="POS 맥파의 시간-주파수 3D 스펙트로그램" caption="그림 3-2. 합성 데이터(심박 70 → 90 → 78 BPM)의 POS 맥파 시간–주파수 지도. 10초 창을 1초씩 옮기며 계산했습니다. 능선이 실제 심박(빨간 선)을 따라가지만, 창 길이만큼 늦게 반응하는 것을 볼 수 있습니다." />
       <p>창이 길수록 분해능과 SNR은 좋아지지만 심박 변화에 늦게 반응합니다. 앱은 10초 창을 0.5초마다 갱신하고, SNR이 −3 dB보다 높은 추정치만 모아 최근 5개의 중앙값을 표시합니다.</p>
     </section>
     <Ask items={[
@@ -246,6 +258,7 @@ function Lecture5() {
         <tr><td>스마트워치 PPG</td><td>손목 녹색 LED 반사형</td><td>BLE 브로드캐스트 또는 Health Connect</td><td>워치 값도 추정치. 내부 평균으로 반응이 늦음</td></tr>
         <tr><td>Health Connect</td><td>워치→폰 동기화 기록</td><td>10초 주기 조회</td><td>동기화 지연 → 30초 허용창으로 매칭</td></tr>
       </tbody></table>
+      <Fig src="/media/l5_setup_3d.png" alt="rPPG 검증 실험 셋업 3D 그림" caption="그림 5-1. 실험 셋업: 고정된 폰 카메라(30–50 cm, AE/AWB 잠금), 균일한 조명, 기준센서(가슴 스트랩 또는 워치)를 동시에 기록합니다. (인체는 추상 도형)" />
       <p>소비자 심박 기기의 정확도 평가는 ANSI/CTA-2065(실험실 조건) 같은 표준이 정의·성능 기준을 제시합니다. 수업에서는 표준의 세부 기준값을 그대로 쓰기보다 아래 지표로 <b>우리 실험의 일치도</b>를 보고하도록 합니다.</p>
     </section>
     <section className="panel">
@@ -465,6 +478,7 @@ function Downloads() {
     ['안드로이드 앱 (APK)', 'GitHub 릴리스의 최신 rppg-N.apk. 서명키가 고정되어 있어 새 버전은 덮어쓰기 설치됩니다.', LINKS.apk, '릴리스 페이지'],
     ['MATLAB 알고리즘 (15개 파일)', '앱과 동일한 POS·필터·스펙트럼·HRV·체질 채점 + 분석 스크립트 rppg_analyze.m. 툴박스 불필요, R2020a 이상.', LINKS.matlabZip, 'rppg_matlab.zip'],
     ['예제 세션 데이터', '앱 저장 형식의 교육용 합성 데이터 60초(참값: HR 74.6 BPM, SDNN 41 ms, RMSSD 46 ms) + 가상 BLE 워치 심박.', LINKS.sampleZip, 'rppg_sample_session.zip'],
+    ['강의 영상 · 3D 그림', 'PPG 광학 원리 애니메이션(MP4, 약 1분, 720p)과 강의용 3D 그림 PNG 5장(오른쪽 클릭 → 이미지 저장).', '/media/ppg_optics.mp4', 'ppg_optics.mp4'],
     ['안드로이드 소스 코드', 'Kotlin · CameraX · ML Kit · Health Connect. GitHub Actions로 APK 자동 빌드.', LINKS.source, 'GitHub (rppg 브랜치)'],
     ['MATLAB 소스 (온라인)', '함수별 설명과 앱 코드 대응표(README).', LINKS.matlabSrc, 'GitHub matlab/'],
   ];
